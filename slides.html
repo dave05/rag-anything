@@ -1,0 +1,878 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RAG-Anything: All-in-One RAG Framework</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #0f0f1a;
+    color: #e0e0e0;
+    overflow: hidden;
+    height: 100vh;
+  }
+
+  .slideshow {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+
+  .slide {
+    display: none;
+    width: 100%;
+    height: 100%;
+    padding: 60px 80px;
+    position: absolute;
+    top: 0; left: 0;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .slide.active { display: flex; }
+
+  /* Title slide */
+  .slide-title {
+    background: linear-gradient(135deg, #0f0f1a 0%, #1a1a3e 50%, #0f1f3a 100%);
+    text-align: center;
+    align-items: center;
+  }
+
+  .slide-title h1 {
+    font-size: 3.2em;
+    font-weight: 800;
+    background: linear-gradient(90deg, #00d9ff, #7b61ff, #ff6b6b);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 20px;
+    line-height: 1.2;
+  }
+
+  .slide-title .subtitle {
+    font-size: 1.3em;
+    color: #aaa;
+    margin-bottom: 30px;
+  }
+
+  .slide-title .authors {
+    font-size: 1em;
+    color: #666;
+  }
+
+  /* Section header slide */
+  .slide-section {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+    align-items: center;
+    text-align: center;
+  }
+
+  .slide-section .section-num {
+    font-size: 5em;
+    font-weight: 900;
+    color: #00d9ff22;
+    line-height: 1;
+    margin-bottom: -10px;
+  }
+
+  .slide-section h2 {
+    font-size: 2.8em;
+    color: #00d9ff;
+    font-weight: 700;
+  }
+
+  .slide-section p {
+    font-size: 1.2em;
+    color: #888;
+    margin-top: 15px;
+    max-width: 600px;
+  }
+
+  /* Content slide */
+  .slide-content {
+    background: #12121f;
+  }
+
+  .slide-content h2 {
+    font-size: 2em;
+    font-weight: 700;
+    color: #00d9ff;
+    margin-bottom: 35px;
+    padding-bottom: 15px;
+    border-bottom: 2px solid #00d9ff33;
+  }
+
+  /* Two-column */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  .three-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 30px;
+  }
+
+  /* Cards */
+  .card {
+    background: #1a1a2e;
+    border-radius: 12px;
+    padding: 25px;
+    border: 1px solid #2a2a4e;
+  }
+
+  .card h3 {
+    font-size: 1.1em;
+    color: #00d9ff;
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .card p, .card li {
+    font-size: 0.9em;
+    color: #bbb;
+    line-height: 1.6;
+  }
+
+  .card ul { padding-left: 18px; }
+  .card li { margin-bottom: 6px; }
+
+  .card.accent-red { border-color: #ff6b6b44; }
+  .card.accent-red h3 { color: #ff6b6b; }
+  .card.accent-green { border-color: #4ecdc444; }
+  .card.accent-green h3 { color: #4ecdc4; }
+  .card.accent-purple { border-color: #7b61ff44; }
+  .card.accent-purple h3 { color: #7b61ff; }
+  .card.accent-yellow { border-color: #ffd93d44; }
+  .card.accent-yellow h3 { color: #ffd93d; }
+
+  /* Steps */
+  .steps { display: flex; flex-direction: column; gap: 16px; }
+
+  .step {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    background: #1a1a2e;
+    border-radius: 10px;
+    padding: 18px 22px;
+    border-left: 4px solid #00d9ff;
+  }
+
+  .step.red { border-left-color: #ff6b6b; }
+  .step.green { border-left-color: #4ecdc4; }
+  .step.purple { border-left-color: #7b61ff; }
+  .step.yellow { border-left-color: #ffd93d; }
+  .step.orange { border-left-color: #ff9f43; }
+
+  .step-num {
+    font-size: 1.4em;
+    font-weight: 800;
+    color: #00d9ff;
+    min-width: 32px;
+    line-height: 1;
+  }
+
+  .step.red .step-num { color: #ff6b6b; }
+  .step.green .step-num { color: #4ecdc4; }
+  .step.purple .step-num { color: #7b61ff; }
+  .step.yellow .step-num { color: #ffd93d; }
+  .step.orange .step-num { color: #ff9f43; }
+
+  .step-content h3 { font-size: 1em; font-weight: 600; color: #fff; margin-bottom: 4px; }
+  .step-content p { font-size: 0.85em; color: #aaa; line-height: 1.5; }
+
+  /* Pipeline arrow */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+
+  .pipe-box {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4e;
+    border-radius: 8px;
+    padding: 14px 18px;
+    text-align: center;
+    flex: 1;
+  }
+
+  .pipe-box .label { font-size: 0.7em; color: #666; text-transform: uppercase; letter-spacing: 1px; }
+  .pipe-box .name { font-size: 0.95em; font-weight: 600; color: #fff; margin-top: 4px; }
+
+  .pipe-arrow { color: #00d9ff; font-size: 1.5em; padding: 0 8px; flex-shrink: 0; }
+
+  /* Code block */
+  .code {
+    background: #0a0a15;
+    border: 1px solid #2a2a4e;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'Courier New', monospace;
+    font-size: 0.82em;
+    color: #7ec8e3;
+    line-height: 1.7;
+  }
+
+  .code .comment { color: #555; }
+  .code .key { color: #ff9f43; }
+  .code .val { color: #4ecdc4; }
+  .code .str { color: #a8d8a8; }
+
+  /* Tags */
+  .tag {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 0.75em;
+    font-weight: 600;
+    margin: 3px;
+  }
+  .tag-blue { background: #00d9ff22; color: #00d9ff; border: 1px solid #00d9ff44; }
+  .tag-red { background: #ff6b6b22; color: #ff6b6b; border: 1px solid #ff6b6b44; }
+  .tag-green { background: #4ecdc422; color: #4ecdc4; border: 1px solid #4ecdc444; }
+  .tag-purple { background: #7b61ff22; color: #7b61ff; border: 1px solid #7b61ff44; }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 0.88em; }
+  th { background: #1a1a2e; color: #00d9ff; padding: 12px 16px; text-align: left; font-weight: 600; }
+  td { padding: 10px 16px; border-bottom: 1px solid #1a1a2e; color: #bbb; }
+  tr:hover td { background: #1a1a2e88; }
+  .best { color: #00d9ff; font-weight: 700; }
+
+  /* Quote */
+  .quote {
+    border-left: 4px solid #7b61ff;
+    padding: 16px 24px;
+    background: #1a1a2e;
+    border-radius: 0 8px 8px 0;
+    font-style: italic;
+    color: #bbb;
+    font-size: 0.95em;
+    line-height: 1.7;
+    margin: 10px 0;
+  }
+
+  /* Navigation */
+  .nav {
+    position: fixed;
+    bottom: 30px;
+    right: 40px;
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    z-index: 100;
+  }
+
+  .nav button {
+    background: #1a1a2e;
+    border: 1px solid #2a2a4e;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 0.9em;
+    transition: all 0.2s;
+  }
+
+  .nav button:hover { background: #00d9ff22; border-color: #00d9ff; }
+
+  .slide-counter {
+    position: fixed;
+    bottom: 38px;
+    left: 40px;
+    color: #444;
+    font-size: 0.85em;
+  }
+
+  .progress {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    height: 3px;
+    background: linear-gradient(90deg, #00d9ff, #7b61ff);
+    transition: width 0.3s ease;
+  }
+
+  /* Highlight box */
+  .highlight {
+    background: linear-gradient(135deg, #00d9ff11, #7b61ff11);
+    border: 1px solid #00d9ff33;
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 10px 0;
+  }
+
+  .highlight p { font-size: 0.95em; color: #ccc; line-height: 1.6; }
+
+  ul.bullets li {
+    padding: 7px 0;
+    color: #bbb;
+    font-size: 0.92em;
+    border-bottom: 1px solid #1a1a2e;
+    line-height: 1.5;
+  }
+
+  ul.bullets li:last-child { border-bottom: none; }
+  ul.bullets li strong { color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="slideshow" id="slideshow">
+
+  <!-- SLIDE 1: Title -->
+  <div class="slide slide-title active">
+    <h1>RAG-Anything</h1>
+    <div class="subtitle">All-in-One Multimodal RAG Framework</div>
+    <div class="authors">Zirui Guo, Xubin Ren, Lingrui Xu, Jiahao Zhang, Chao Huang · The University of Hong Kong</div>
+    <br>
+    <div style="margin-top:30px; display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+      <span class="tag tag-blue">Built on LightRAG</span>
+      <span class="tag tag-red">Dual-Graph Construction</span>
+      <span class="tag tag-green">Cross-Modal Retrieval</span>
+      <span class="tag tag-purple">VLM + LLM</span>
+    </div>
+  </div>
+
+  <!-- SLIDE 2: The Problem -->
+  <div class="slide slide-content active" style="display:none;">
+    <h2>The Problem with Current RAG</h2>
+    <div class="two-col">
+      <div>
+        <div class="quote">
+          "Existing RAG frameworks are limited to textual content, creating fundamental gaps when processing multimodal documents."
+        </div>
+        <br>
+        <ul class="bullets" style="list-style:none; padding:0;">
+          <li>📄 Real-world documents are <strong>inherently multimodal</strong></li>
+          <li>📊 Critical insights encoded in <strong>charts, tables, equations</strong></li>
+          <li>🔍 Text-only RAG <strong>discards or flattens</strong> non-text content</li>
+          <li>📉 Information loss leads to <strong>wrong answers</strong></li>
+        </ul>
+      </div>
+      <div class="steps" style="gap:12px;">
+        <div class="card accent-red">
+          <h3>Scientific Research</h3>
+          <p>Experimental results in plots & diagrams — invisible to text-only systems</p>
+        </div>
+        <div class="card accent-red">
+          <h3>Financial Analysis</h3>
+          <p>Market charts, correlation matrices, performance tables</p>
+        </div>
+        <div class="card accent-red">
+          <h3>Medical Literature</h3>
+          <p>Radiological images, diagnostic charts, clinical data tables</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 3: RAG-Anything Solution -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>RAG-Anything: The Solution</h2>
+    <div class="highlight" style="margin-bottom:30px;">
+      <p>A unified framework that treats text, images, tables, and equations as <strong style="color:#00d9ff">first-class knowledge entities</strong> — not afterthoughts.</p>
+    </div>
+    <div class="three-col">
+      <div class="card">
+        <h3>Universal Indexing</h3>
+        <p>Decomposes any document into typed atomic content units preserving structural context</p>
+      </div>
+      <div class="card accent-purple">
+        <h3>Dual-Graph Construction</h3>
+        <p>Builds two complementary knowledge graphs — one for text, one for multimodal — then merges them</p>
+      </div>
+      <div class="card accent-green">
+        <h3>Cross-Modal Retrieval</h3>
+        <p>Combines graph traversal + vector similarity search for hybrid retrieval across all modalities</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 4: Architecture Overview -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>End-to-End Pipeline</h2>
+    <div class="pipeline" style="margin-bottom:30px;">
+      <div class="pipe-box"><div class="label">Step 1</div><div class="name">Parse</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box"><div class="label">Step 2</div><div class="name">Separate</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box"><div class="label">Step 3+4</div><div class="name">Dual KG</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box"><div class="label">Step 5</div><div class="name">Fuse</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box"><div class="label">Step 6</div><div class="name">Index</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box"><div class="label">Step 7</div><div class="name">Retrieve</div></div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-box"><div class="label">Step 8</div><div class="name">Synthesize</div></div>
+    </div>
+    <div class="two-col">
+      <div class="steps" style="gap:10px;">
+        <div class="step"><div class="step-num">1</div><div class="step-content"><h3>Document Parsing</h3><p>MinerU / Docling / PaddleOCR extracts typed content blocks</p></div></div>
+        <div class="step red"><div class="step-num">2</div><div class="step-content"><h3>Content Separation</h3><p>Split into text stream and multimodal stream</p></div></div>
+        <div class="step green"><div class="step-num">3</div><div class="step-content"><h3>Text KG</h3><p>LightRAG builds knowledge graph from text chunks</p></div></div>
+        <div class="step purple"><div class="step-num">4</div><div class="step-content"><h3>Cross-Modal KG</h3><p>LLM/VLM generates descriptions → entities → graph</p></div></div>
+      </div>
+      <div class="steps" style="gap:10px;">
+        <div class="step yellow"><div class="step-num">5</div><div class="step-content"><h3>Graph Fusion</h3><p>Entity name matching merges both graphs into one</p></div></div>
+        <div class="step orange"><div class="step-num">6</div><div class="step-content"><h3>Dense Indexing</h3><p>Embed all entities, relations, chunks into vector DB</p></div></div>
+        <div class="step"><div class="step-num">7</div><div class="step-content"><h3>Hybrid Retrieval</h3><p>Graph traversal + semantic similarity search</p></div></div>
+        <div class="step red"><div class="step-num">8</div><div class="step-content"><h3>Synthesis</h3><p>VLM generates answer from text + recovered images</p></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 5: Step 1 - Parsing -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Step 1 — Document Parsing</h2>
+    <div class="two-col">
+      <div>
+        <p style="color:#aaa; margin-bottom:20px; font-size:0.92em;">One configurable parser converts any document into a structured content list — a list of typed atomic units <strong style="color:#fff">c_j = (t_j, x_j)</strong></p>
+        <div class="three-col" style="grid-template-columns:1fr 1fr 1fr; gap:15px; margin-bottom:20px;">
+          <div class="card" style="padding:15px; text-align:center;">
+            <h3>MinerU</h3>
+            <p>CV layout model — full multimodal support</p>
+          </div>
+          <div class="card accent-purple" style="padding:15px; text-align:center;">
+            <h3>Docling</h3>
+            <p>Office + HTML specialist</p>
+          </div>
+          <div class="card accent-green" style="padding:15px; text-align:center;">
+            <h3>PaddleOCR</h3>
+            <p>Text only via OCR</p>
+          </div>
+        </div>
+        <div class="highlight">
+          <p><strong style="color:#ffd93d">Only one parser runs at a time.</strong> MinerU falls back as image parser if Docling can't handle images.</p>
+        </div>
+      </div>
+      <div class="code">
+<span class="comment"># Output: content_list — each block has a type</span>
+
+[
+  { <span class="key">"type"</span>: <span class="str">"text"</span>,
+    <span class="key">"text"</span>: <span class="str">"Introduction..."</span>,
+    <span class="key">"page_idx"</span>: <span class="val">0</span> },
+
+  { <span class="key">"type"</span>: <span class="str">"image"</span>,
+    <span class="key">"img_path"</span>: <span class="str">"/abs/fig1.png"</span>,
+    <span class="key">"image_caption"</span>: [<span class="str">"Fig 1"</span>],
+    <span class="key">"page_idx"</span>: <span class="val">1</span> },
+
+  { <span class="key">"type"</span>: <span class="str">"table"</span>,
+    <span class="key">"table_body"</span>: <span class="str">"| col |..."</span>,
+    <span class="key">"page_idx"</span>: <span class="val">2</span> },
+
+  { <span class="key">"type"</span>: <span class="str">"equation"</span>,
+    <span class="key">"text"</span>: <span class="str">"E=mc^2"</span>,
+    <span class="key">"text_format"</span>: <span class="str">"latex"</span>,
+    <span class="key">"page_idx"</span>: <span class="val">3</span> }
+]
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 6: Step 2 - Separation -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Step 2 — Content Separation</h2>
+    <p style="color:#aaa; margin-bottom:25px; font-size:0.92em;"><code style="color:#00d9ff">separate_content()</code> reads the <code style="color:#ffd93d">type</code> field on each block and splits into two streams</p>
+    <div class="two-col">
+      <div class="card accent-green">
+        <h3>Text Stream</h3>
+        <p>All <code>type == "text"</code> blocks joined with <code>\n\n</code> into one string</p>
+        <br>
+        <p style="color:#666; font-size:0.82em;">→ Goes directly to LightRAG's <code>ainsert()</code></p>
+        <p style="color:#666; font-size:0.82em;">→ No model called by RAGAnything here</p>
+      </div>
+      <div class="card accent-purple">
+        <h3>Multimodal Stream</h3>
+        <p>Everything else — images, tables, equations, custom types</p>
+        <br>
+        <p style="color:#666; font-size:0.82em;">→ Goes to modal processors</p>
+        <p style="color:#666; font-size:0.82em;">→ Context source set for surrounding page awareness</p>
+      </div>
+    </div>
+    <br>
+    <div class="highlight">
+      <p><strong style="color:#fff">Key insight:</strong> The <code style="color:#ffd93d">type</code> tag was already set by the parser — <code>separate_content()</code> does zero detection itself. It's a pure split on a pre-labeled field.</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 7: Step 3 - Text KG -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Step 3 — Text-Based Knowledge Graph</h2>
+    <div class="two-col">
+      <div>
+        <div class="steps" style="gap:12px;">
+          <div class="step green">
+            <div class="step-num">①</div>
+            <div class="step-content">
+              <h3>Chunk</h3>
+              <p>Text split into overlapping token chunks</p>
+            </div>
+          </div>
+          <div class="step green">
+            <div class="step-num">②</div>
+            <div class="step-content">
+              <h3>Embed</h3>
+              <p>Each chunk vectorized → stored in <code>chunks_vdb</code></p>
+            </div>
+          </div>
+          <div class="step green">
+            <div class="step-num">③</div>
+            <div class="step-content">
+              <h3>Extract Entities & Relations</h3>
+              <p>LLM prompted to extract named entities + semantic relations from each chunk</p>
+            </div>
+          </div>
+          <div class="step green">
+            <div class="step-num">④</div>
+            <div class="step-content">
+              <h3>Build KG</h3>
+              <p>Entities + relations written to <code>chunk_entity_relation_graph</code> and <code>entities_vdb</code></p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="margin-bottom:15px;">
+          <h3>What "NER" means here</h3>
+          <p>No traditional NER model (no spaCy, no BERT-NER). The configured LLM does entity + relation extraction via a structured prompt — acting as both recognizer and relation extractor in one call.</p>
+        </div>
+        <div class="card accent-green">
+          <h3>Output</h3>
+          <ul>
+            <li>Entities: name, type, description</li>
+            <li>Relations: source → target, description, keywords</li>
+            <li>Both stored in graph + vector DB</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 8: Step 4 - Cross-Modal KG -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Step 4 — Cross-Modal Knowledge Graph</h2>
+    <p style="color:#aaa; margin-bottom:20px; font-size:0.9em;">7 internal stages for each multimodal item</p>
+    <div class="two-col">
+      <div class="steps" style="gap:8px;">
+        <div class="step purple">
+          <div class="step-num">①</div>
+          <div class="step-content">
+            <h3>Route to Processor</h3>
+            <p>Image → VLM &nbsp;|&nbsp; Table → LLM &nbsp;|&nbsp; Equation → LLM</p>
+          </div>
+        </div>
+        <div class="step purple">
+          <div class="step-num">②</div>
+          <div class="step-content">
+            <h3>Generate Description</h3>
+            <p>LLM/VLM produces <code>d_chunk</code> (retrieval) + <code>e_entity</code> (graph anchor) with surrounding context window</p>
+          </div>
+        </div>
+        <div class="step purple">
+          <div class="step-num">③</div>
+          <div class="step-content">
+            <h3>Format & Store Chunks</h3>
+            <p>Typed template applied → chunk ID hashed → stored in <code>text_chunks</code> + <code>chunks_vdb</code></p>
+          </div>
+        </div>
+        <div class="step purple">
+          <div class="step-num">④</div>
+          <div class="step-content">
+            <h3>Store Anchor Entity</h3>
+            <p>Modal item becomes an anchor node <code>v_mm</code> in the KG + <code>entities_vdb</code></p>
+          </div>
+        </div>
+      </div>
+      <div class="steps" style="gap:8px;">
+        <div class="step yellow">
+          <div class="step-num">⑤</div>
+          <div class="step-content">
+            <h3>Extract Sub-Entities</h3>
+            <p>LightRAG's <code>extract_entities()</code> runs on the description — pulls out finer entities V_j and relations E_j</p>
+          </div>
+        </div>
+        <div class="step yellow">
+          <div class="step-num">⑥</div>
+          <div class="step-content">
+            <h3>Add belongs_to Edges</h3>
+            <p>Every sub-entity → <code>belongs_to</code> → parent anchor node. Weight = 10.0</p>
+          </div>
+        </div>
+        <div class="step yellow">
+          <div class="step-num">⑦</div>
+          <div class="step-content">
+            <h3>Merge into Unified Graph</h3>
+            <p><code>merge_nodes_and_edges()</code> writes to same <code>chunk_entity_relation_graph</code> as text KG</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 9: Step 5 - Graph Fusion -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Step 5 — Graph Fusion (Entity Alignment)</h2>
+    <div class="two-col">
+      <div>
+        <div class="quote">
+          "This process uses entity names as primary matching keys to identify semantically equivalent entities across both graph structures."
+          <br><small style="color:#555">— RAG-Anything paper, §2.2.2</small>
+        </div>
+        <br>
+        <div class="card" style="margin-bottom:15px;">
+          <h3>How it works in code</h3>
+          <p>Both graphs use the same node ID scheme:</p>
+          <br>
+          <code style="color:#4ecdc4; font-size:0.85em;">entity_id = MD5("Novo Nordisk") → "ent-abc123"</code>
+          <br><br>
+          <p>If text KG and cross-modal KG both produce "Novo Nordisk" — they hash to the same ID and <strong style="color:#fff">automatically merge</strong> in the shared storage. No separate alignment pass needed.</p>
+        </div>
+      </div>
+      <div>
+        <div class="card accent-yellow">
+          <h3>Why two graphs first?</h3>
+          <p>The paper notes that building one unified graph directly risks <strong>overlooking modality-specific structural signals</strong>. Text and visual content have very different structures — build separately, merge after.</p>
+        </div>
+        <br>
+        <div class="card accent-green">
+          <h3>Result</h3>
+          <p>One unified graph <strong>G = (V, E)</strong> containing:</p>
+          <ul style="margin-top:8px;">
+            <li>Text entities + relations</li>
+            <li>Multimodal anchor nodes</li>
+            <li>Sub-entities from modal descriptions</li>
+            <li>belongs_to edges connecting them</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 10: Step 7 - Retrieval -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Step 7 — Cross-Modal Hybrid Retrieval</h2>
+    <div class="two-col">
+      <div>
+        <div class="card" style="margin-bottom:15px;">
+          <h3>Modality-Aware Query Encoding</h3>
+          <p>Query keywords like <em>"figure"</em>, <em>"table"</em>, <em>"equation"</em> signal modality preference. Query embedded with same encoder used during indexing.</p>
+        </div>
+        <div class="card accent-purple">
+          <h3>① Structural Knowledge Navigation</h3>
+          <p>Keyword + entity matching against the unified graph G. Neighborhood expansion for multi-hop reasoning. Captures explicit cross-modal relationships.</p>
+          <br>
+          <p style="color:#888; font-size:0.82em;">Output: <code>C_stru(q)</code></p>
+        </div>
+        <br>
+        <div class="card accent-green">
+          <h3>② Semantic Similarity Matching</h3>
+          <p>Dense vector search across all chunks, entities, relations in the embedding table T. Catches semantically relevant content with no direct graph connection.</p>
+          <br>
+          <p style="color:#888; font-size:0.82em;">Output: <code>C_seman(q)</code></p>
+        </div>
+      </div>
+      <div>
+        <div class="card accent-yellow" style="margin-bottom:15px;">
+          <h3>Candidate Pool Unification</h3>
+          <p><code>C(q) = C_stru(q) ∪ C_seman(q)</code></p>
+          <br>
+          <p>Multi-signal fusion scoring combines:</p>
+          <ul style="margin-top:8px;">
+            <li>Structural importance (graph topology)</li>
+            <li>Semantic similarity scores</li>
+            <li>Modality preference from query</li>
+          </ul>
+        </div>
+        <div class="highlight">
+          <p><strong style="color:#fff">Why hybrid?</strong> Graph navigation finds explicit relationships and multi-hop patterns. Vector search catches semantically similar content that lacks direct graph connections. Neither alone is sufficient.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 11: Step 8 - Synthesis -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Step 8 — Response Synthesis</h2>
+    <div class="two-col">
+      <div class="steps" style="gap:15px;">
+        <div class="step">
+          <div class="step-num">①</div>
+          <div class="step-content">
+            <h3>Build Textual Context</h3>
+            <p>Concatenate retrieved entity summaries, relation descriptions, and chunk contents with modality delimiters</p>
+          </div>
+        </div>
+        <div class="step red">
+          <div class="step-num">②</div>
+          <div class="step-content">
+            <h3>Recover Visual Content</h3>
+            <p>For multimodal chunks — dereference <code>img_path</code> to get actual image files. Base64-encode for VLM input. Creates <code>V*(q)</code></p>
+          </div>
+        </div>
+        <div class="step green">
+          <div class="step-num">③</div>
+          <div class="step-content">
+            <h3>VLM Generation</h3>
+            <p><code>Response = VLM(q, P(q), V*(q))</code><br>
+            Query + textual context + recovered images → final answer</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card accent-purple">
+          <h3>Why VLM at synthesis?</h3>
+          <p>Textual proxies enable efficient retrieval — but at synthesis time, the actual images are fed to the VLM for rich visual reasoning. Best of both worlds.</p>
+        </div>
+        <br>
+        <div class="card">
+          <h3>Query Modes (in code)</h3>
+          <ul>
+            <li><code style="color:#4ecdc4">aquery()</code> — text-only retrieval</li>
+            <li><code style="color:#4ecdc4">aquery_with_multimodal()</code> — retrieval + image recovery + VLM</li>
+            <li>LightRAG modes: local / global / hybrid / mix / naive</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SLIDE 12: Results -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Experimental Results</h2>
+    <p style="color:#aaa; margin-bottom:20px; font-size:0.9em;">Evaluated on DocBench (229 docs, 1102 QA pairs) and MMLongBench (135 docs, 1082 QA pairs) — Backbone: GPT-4o-mini</p>
+    <div class="two-col">
+      <div>
+        <p style="color:#666; font-size:0.82em; margin-bottom:8px;">DocBench — Overall Accuracy (%)</p>
+        <table>
+          <tr><th>Method</th><th>Overall</th><th>Multimodal</th></tr>
+          <tr><td>GPT-4o-mini</td><td>61.0</td><td>61.8</td></tr>
+          <tr><td>LightRAG</td><td>61.5</td><td>64.9</td></tr>
+          <tr><td>MMGraphRAG</td><td>60.2</td><td>66.0</td></tr>
+          <tr><td class="best">RAG-Anything</td><td class="best">63.4</td><td class="best">76.3</td></tr>
+        </table>
+      </div>
+      <div>
+        <p style="color:#666; font-size:0.82em; margin-bottom:8px;">DocBench — Long Documents (100+ pages)</p>
+        <div class="card accent-green" style="margin-bottom:12px;">
+          <h3>101–200 pages</h3>
+          <p>RAG-Anything: <strong style="color:#fff">68.2%</strong> vs MMGraphRAG: 54.6% <span style="color:#4ecdc4">(+13.6pts)</span></p>
+        </div>
+        <div class="card accent-green">
+          <h3>200+ pages</h3>
+          <p>RAG-Anything: <strong style="color:#fff">68.8%</strong> vs MMGraphRAG: 55.0% <span style="color:#4ecdc4">(+13.8pts)</span></p>
+        </div>
+      </div>
+    </div>
+    <br>
+    <div class="highlight">
+      <p><strong style="color:#ffd93d">Key finding:</strong> Ablation shows <strong style="color:#fff">graph construction is the primary driver</strong> of performance gains. Chunk-only retrieval drops to 60.0%. The reranker adds only marginal gains (+1pt).</p>
+    </div>
+  </div>
+
+  <!-- SLIDE 13: Key Takeaways -->
+  <div class="slide slide-content" style="display:none;">
+    <h2>Key Takeaways</h2>
+    <div class="two-col">
+      <div class="steps" style="gap:12px;">
+        <div class="step">
+          <div class="step-num">💡</div>
+          <div class="step-content">
+            <h3>Dual-Graph, Not One</h3>
+            <p>Build cross-modal KG and text KG separately, then merge via entity name matching — preserves modality-specific signals</p>
+          </div>
+        </div>
+        <div class="step green">
+          <div class="step-num">💡</div>
+          <div class="step-content">
+            <h3>LLM Does the NER</h3>
+            <p>No traditional NER models. The LLM extracts entities and relations from both text chunks and generated modal descriptions</p>
+          </div>
+        </div>
+        <div class="step purple">
+          <div class="step-num">💡</div>
+          <div class="step-content">
+            <h3>belongs_to is the Bridge</h3>
+            <p>Sub-entities extracted from modal descriptions link back to their anchor node — this is what makes cross-modal graph navigation work</p>
+          </div>
+        </div>
+        <div class="step yellow">
+          <div class="step-num">💡</div>
+          <div class="step-content">
+            <h3>Type Tags Come From the Parser</h3>
+            <p>MinerU's CV model tags every block. RAGAnything just reads the tag — no content-type detection of its own</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card accent-red" style="margin-bottom:15px;">
+          <h3>Limitations (from paper)</h3>
+          <ul>
+            <li>Text-centric retrieval bias — system still prefers text even when query needs visual info</li>
+            <li>Rigid spatial processing — struggles with non-standard document layouts</li>
+            <li>Entity alignment is name-only — no semantic matching for alignment</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h3>Built On</h3>
+          <ul>
+            <li><strong style="color:#fff">LightRAG</strong> — graph + vector RAG backbone</li>
+            <li><strong style="color:#fff">MinerU</strong> — default document parser</li>
+            <li><strong style="color:#fff">GPT-4o-mini</strong> — LLM + VLM in experiments</li>
+            <li><strong style="color:#fff">text-embedding-3-large</strong> — embeddings</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Navigation -->
+<div class="slide-counter" id="counter">1 / 13</div>
+<div class="nav">
+  <button onclick="prevSlide()">← Prev</button>
+  <button onclick="nextSlide()">Next →</button>
+</div>
+<div class="progress" id="progress"></div>
+
+<script>
+  let current = 0;
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+
+  function showSlide(n) {
+    slides[current].style.display = 'none';
+    current = (n + total) % total;
+    slides[current].style.display = 'flex';
+    document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+    document.getElementById('progress').style.width = `${((current + 1) / total) * 100}%`;
+  }
+
+  function nextSlide() { showSlide(current + 1); }
+  function prevSlide() { showSlide(current - 1); }
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') nextSlide();
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') prevSlide();
+  });
+
+  // Init
+  slides[0].style.display = 'flex';
+  document.getElementById('progress').style.width = `${(1 / total) * 100}%`;
+</script>
+
+</body>
+</html>
